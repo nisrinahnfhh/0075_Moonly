@@ -1,5 +1,6 @@
 package com.example.moonly.screen.navigation
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -18,11 +19,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -41,12 +43,15 @@ import com.example.moonly.screen.home.HomeScreen
 import com.example.moonly.screen.log.LogFormScreen
 import com.example.moonly.screen.log.LogListScreen
 import com.example.moonly.screen.profile.ExportScreen
+import com.example.moonly.screen.profile.ProfileSetupScreen
 import com.example.moonly.screen.profile.ProfileScreen
 import com.example.moonly.screen.reminder.ReminderListScreen
+import com.example.moonly.screen.splash.SplashScreen
 import com.example.moonly.screen.symptom.SymptomListScreen
 import com.example.moonly.util.SessionEvents
 import com.example.moonly.util.todayString
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private data class BottomItem(val route: String, val label: String, val icon: ImageVector)
 
@@ -68,13 +73,6 @@ private fun NavHostController.navigateTab(route: String) {
 
 @Composable
 fun MoonlyNavHost(container: AppContainer) {
-    var startRoute by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        startRoute = if (container.tokenStore.isLoggedIn.first()) Routes.HOME else Routes.LOGIN
-    }
-    val start = startRoute
-    if (start == null) return
-
     val navController = rememberNavController()
     var infoMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -106,18 +104,41 @@ fun MoonlyNavHost(container: AppContainer) {
             }
         }
     ) { innerPadding ->
+        // Splash memenuhi seluruh layar
+        val contentPadding =
+            if (currentRoute == null || currentRoute == Routes.SPLASH) PaddingValues(0.dp)
+            else innerPadding
         NavHost(
             navController = navController,
-            startDestination = start,
+            startDestination = Routes.SPLASH,
             modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .padding(contentPadding)
+                .consumeWindowInsets(contentPadding)
         ) {
+            // ---------- Splash ----------
+            composable(Routes.SPLASH) {
+                val scope = rememberCoroutineScope()
+                SplashScreen(
+                    onFinished = {
+                        scope.launch {
+                            val target = if (container.tokenStore.isLoggedIn.first()) {
+                                Routes.PROFILE_SETUP
+                            } else {
+                                Routes.LOGIN
+                            }
+                            navController.navigate(target) {
+                                popUpTo(Routes.SPLASH) { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
             // ---------- Autentikasi ----------
             composable(Routes.LOGIN) {
                 LoginScreen(
                     onLoginSuccess = {
-                        navController.navigate(Routes.HOME) {
+                        navController.navigate(Routes.PROFILE_SETUP) {
                             popUpTo(Routes.LOGIN) { inclusive = true }
                         }
                     },
@@ -130,6 +151,17 @@ fun MoonlyNavHost(container: AppContainer) {
                 RegisterScreen(
                     onRegisterSuccess = { navController.popBackStack() },
                     onBack = { navController.popBackStack() }
+                )
+            }
+
+            // ---------- Profil awal ----------
+            composable(Routes.PROFILE_SETUP) {
+                ProfileSetupScreen(
+                    onDone = {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.PROFILE_SETUP) { inclusive = true }
+                        }
+                    }
                 )
             }
 
