@@ -72,7 +72,11 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
 
     // REQ-REG-01 sampai REQ-REG-05
     fun register(name: String, email: String, birthDate: String, password: String) {
-        val nameError = if (name.isBlank()) "Nama wajib diisi" else null
+        val nameError = when {
+            name.isBlank() -> "Nama wajib diisi"
+            name.any { it.isDigit() } -> "Nama tidak boleh mengandung angka"
+            else -> null
+        }
         val emailError = when {
             email.isBlank() -> "Email wajib diisi"
             !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Format email tidak valid"
