@@ -1,7 +1,5 @@
 package com.example.moonly.screen.profile
 
-package com.example.moonly.screen.profile
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
