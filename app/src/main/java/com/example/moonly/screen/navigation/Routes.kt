@@ -1,9 +1,13 @@
 package com.example.moonly.screen.navigation
 
 object Routes {
+    // Pembuka
+    const val SPLASH = "splash"
+
     // Autentikasi
     const val LOGIN = "login"
     const val REGISTER = "register"
+    const val PROFILE_SETUP = "profile_setup"
 
     // Menu utama (bottom navigation)
     const val HOME = "home"
