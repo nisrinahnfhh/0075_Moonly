@@ -89,7 +89,8 @@ class ProfileViewModel(
         }
     }
 
-    fun onNameChange(v: String) = _uiState.update { it.copy(name = v, nameError = null) }
+    fun onNameChange(v: String) =
+        _uiState.update { it.copy(name = v.filterNot { c -> c.isDigit() }, nameError = null) }
     fun onEmailChange(v: String) = _uiState.update { it.copy(email = v, emailError = null) }
     fun onBirthDateChange(v: String) = _uiState.update { it.copy(birthDate = v, birthDateError = null) }
     fun onAvgCycleChange(v: String) =
@@ -97,8 +98,8 @@ class ProfileViewModel(
     fun onAvgPeriodChange(v: String) =
         _uiState.update { it.copy(avgPeriod = v.filter { c -> c.isDigit() }, avgPeriodError = null) }
 
-    // REQ-PRF-01, 02, 04, 05 (data profil awal diisi lewat form yang sama)
-    fun save() {
+    // REQ-PRF-01, 02, 04, 05 (dipakai form profil awal dan halaman Profil)
+    fun save(onSaved: () -> Unit = {}) {
         val s = _uiState.value
 
         val nameError = if (s.name.isBlank()) "Nama wajib diisi" else null
@@ -114,10 +115,16 @@ class ProfileViewModel(
         }
         val cycle = s.avgCycle.toIntOrNull()
         val period = s.avgPeriod.toIntOrNull()
-        val avgCycleError =
-            if (s.avgCycle.isNotBlank() && (cycle == null || cycle <= 0)) "Harus berupa angka positif" else null
-        val avgPeriodError =
-            if (s.avgPeriod.isNotBlank() && (period == null || period <= 0)) "Harus berupa angka positif" else null
+        val avgCycleError = when {
+            s.avgCycle.isBlank() -> "Wajib diisi"
+            cycle == null || cycle <= 0 -> "Harus berupa angka positif"
+            else -> null
+        }
+        val avgPeriodError = when {
+            s.avgPeriod.isBlank() -> "Wajib diisi"
+            period == null || period <= 0 -> "Harus berupa angka positif"
+            else -> null
+        }
 
         if (nameError != null || emailError != null || birthDateError != null ||
             avgCycleError != null || avgPeriodError != null
@@ -148,6 +155,7 @@ class ProfileViewModel(
                     tokenStore.saveUser(request.name, request.email)
                     _uiState.update { it.copy(isSaving = false) }
                     _events.emit(ProfileEvent.Message("Profil berhasil diperbarui"))
+                    onSaved()
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
