@@ -35,6 +35,10 @@ import com.example.moonly.screen.components.PasswordField
 import com.example.moonly.screen.components.PrimaryButton
 import com.example.moonly.viewmodel.AuthEvent
 import com.example.moonly.viewmodel.AuthViewModel
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import com.example.moonly.R
 
 @Composable
 fun RegisterScreen(
@@ -74,6 +78,12 @@ fun RegisterScreen(
                 .padding(horizontal = 28.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.Center
         ) {
+            Image(
+                painter = painterResource(id = R.drawable.moonly_logo),
+                contentDescription = "Logo Moonly",
+                modifier = Modifier.size(64.dp)
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "Buat Akun",
                 style = MaterialTheme.typography.headlineMedium,
