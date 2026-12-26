@@ -73,10 +73,26 @@ class CycleFormViewModel(private val repository: CycleRepository) : ViewModel() 
     }
 
     fun onStartChange(value: String) =
-        _uiState.update { it.copy(startDate = value, startError = null, formError = null) }
+        _uiState.update {
+            val invalid = it.endDate.isNotBlank() && value > it.endDate
+            it.copy(
+                startDate = value,
+                startError = if (invalid) "Tanggal mulai tidak boleh setelah tanggal selesai" else null,
+                endError = null,
+                formError = null
+            )
+        }
 
     fun onEndChange(value: String) =
-        _uiState.update { it.copy(endDate = value, endError = null, formError = null) }
+        _uiState.update {
+            val invalid = it.startDate.isNotBlank() && value < it.startDate
+            it.copy(
+                endDate = value,
+                startError = null,
+                endError = if (invalid) "Tanggal selesai tidak boleh sebelum tanggal mulai" else null,
+                formError = null
+            )
+        }
 
     fun onFlowChange(value: String) =
         _uiState.update { it.copy(flow = value) }
