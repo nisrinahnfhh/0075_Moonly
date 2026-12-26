@@ -128,10 +128,7 @@ fun MoonlyNavHost(container: AppContainer) {
             }
             composable(Routes.REGISTER) {
                 RegisterScreen(
-                    onRegisterSuccess = {
-                        infoMessage = "Registrasi berhasil, silakan masuk"
-                        navController.popBackStack()
-                    },
+                    onRegisterSuccess = { navController.popBackStack() },
                     onBack = { navController.popBackStack() }
                 )
             }
