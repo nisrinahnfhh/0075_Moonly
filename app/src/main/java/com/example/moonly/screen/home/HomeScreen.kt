@@ -278,7 +278,7 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier = Modif
             Spacer(Modifier.height(4.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
         }
