@@ -1,13 +1,17 @@
 package com.example.moonly.screen.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -23,12 +27,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moonly.MoonlyApp
+import com.example.moonly.R
 import com.example.moonly.screen.components.MoonlyTextField
 import com.example.moonly.screen.components.PasswordField
 import com.example.moonly.screen.components.PrimaryButton
@@ -78,17 +88,32 @@ fun LoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 28.dp),
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Logo diperbesar lalu dipotong untuk membuang tepi terang
+            Box(
+                modifier = Modifier
+                    .size(200.dp)
+                    .clip(RoundedCornerShape(44.dp))
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.moonly_logo),
+                    contentDescription = "Logo Moonly",
+                    modifier = Modifier.fillMaxSize().scale(1.32f)
+                )
+            }
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "Moonly",
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
                 text = "Pantau siklus dan gejala harianmu.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(32.dp))
 
@@ -119,6 +144,8 @@ fun LoginScreen(
             TextButton(onClick = onGoToRegister, enabled = !state.isLoading) {
                 Text("Belum punya akun? Daftar")
             }
+            // Ruang bawah: makin besar nilainya, makin naik isinya
+            Spacer(Modifier.height(96.dp))
         }
     }
 }
