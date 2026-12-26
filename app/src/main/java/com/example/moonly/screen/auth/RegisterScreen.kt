@@ -1,5 +1,6 @@
 package com.example.moonly.screen.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -25,20 +28,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moonly.MoonlyApp
+import com.example.moonly.R
 import com.example.moonly.screen.components.DateField
 import com.example.moonly.screen.components.MoonlyTextField
 import com.example.moonly.screen.components.PasswordField
 import com.example.moonly.screen.components.PrimaryButton
 import com.example.moonly.viewmodel.AuthEvent
 import com.example.moonly.viewmodel.AuthViewModel
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.res.painterResource
-import com.example.moonly.R
 
 @Composable
 fun RegisterScreen(
@@ -53,16 +54,31 @@ fun RegisterScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var birthDate by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var showSuccess by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                AuthEvent.RegisterSuccess -> onRegisterSuccess()
+                AuthEvent.RegisterSuccess -> showSuccess = true
                 AuthEvent.LoginSuccess -> Unit
                 is AuthEvent.Message -> snackbar.showSnackbar(event.text)
             }
         }
+    }
+
+    if (showSuccess) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Pendaftaran berhasil") },
+            text = { Text("Akunmu sudah dibuat. Selamat datang di Moonly!") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSuccess = false
+                    onRegisterSuccess()
+                }) { Text("OK") }
+            }
+        )
     }
 
     Scaffold(
@@ -98,7 +114,11 @@ fun RegisterScreen(
 
             MoonlyTextField(
                 value = name,
-                onValueChange = { name = it; viewModel.clearErrors() },
+                // Angka langsung dibuang, termasuk saat ditempel (paste)
+                onValueChange = { input ->
+                    name = input.filterNot { it.isDigit() }
+                    viewModel.clearErrors()
+                },
                 label = "Nama",
                 error = state.nameError,
                 enabled = !state.isLoading
