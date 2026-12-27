@@ -1,24 +1,31 @@
 package com.example.moonly.screen.reminder
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -34,6 +41,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -69,10 +79,10 @@ fun ReminderListScreen() {
                 .padding(padding)
         ) {
             Text(
-                text = "Pengingat disimpan sebagai data dan ditampilkan pada daftar ini, tanpa notifikasi di luar aplikasi.",
+                text = "Ketuk kartu untuk mengubah. Pengingat hanya tampil di aplikasi, tanpa notifikasi.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )
 
             Box(modifier = Modifier.weight(1f)) {
@@ -88,7 +98,7 @@ fun ReminderListScreen() {
                     )
                     else -> LazyColumn(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(state.reminders, key = { it.id }) { reminder ->
                             ReminderItem(
@@ -157,38 +167,61 @@ fun ReminderListScreen() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReminderItem(
     reminder: Reminder,
     onToggle: () -> Unit,
     onEdit: () -> Unit
 ) {
+    // Ikon dan warna mengikuti jenis pengingat
+    val (icon, accent) = when (reminder.type) {
+        "haid" -> Icons.Filled.DateRange to Color(0xFFD9506A)
+        "masa_subur" -> Icons.Filled.Favorite to Color(0xFF5B82C4)
+        "log_harian" -> Icons.Filled.Edit to MaterialTheme.colorScheme.primary
+        else -> Icons.Filled.Notifications to MaterialTheme.colorScheme.primary
+    }
+    val contentAlpha = if (reminder.isActive) 1f else 0.45f
+
     Card(
+        onClick = onEdit,
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = reminder.title, style = MaterialTheme.typography.titleMedium)
+            Box(
+                modifier = Modifier
+                    .alpha(contentAlpha)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = accent)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .alpha(contentAlpha)
+            ) {
+                Text(text = reminder.title, style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = formatDateTimeDisplay(reminder.remindAt),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Jenis: ${reminder.type}  |  ${if (reminder.isActive) "Aktif" else "Nonaktif"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (!reminder.isActive) {
+                    Text(text = "Nonaktif", style = MaterialTheme.typography.labelSmall)
+                }
             }
+            Spacer(Modifier.width(8.dp))
             Switch(checked = reminder.isActive, onCheckedChange = { onToggle() })
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Filled.Edit, contentDescription = "Ubah pengingat")
-            }
         }
     }
 }
