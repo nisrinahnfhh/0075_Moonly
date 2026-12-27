@@ -142,7 +142,7 @@ fun ReminderListScreen() {
                     )
                     MoonlyTextField(
                         value = e.time,
-                        onValueChange = viewModel::onTimeChange,
+                        onValueChange = { viewModel.onTimeChange(it.replace('.', ':')) },
                         label = "Jam (HH:mm)",
                         error = e.timeError,
                         enabled = !e.isSaving
