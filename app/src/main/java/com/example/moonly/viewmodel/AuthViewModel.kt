@@ -74,7 +74,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
     fun register(name: String, email: String, birthDate: String, password: String) {
         val nameError = when {
             name.isBlank() -> "Nama wajib diisi"
-            name.any { it.isDigit() } -> "Nama tidak boleh mengandung angka"
+            name.any { !it.isLetter() && it != ' ' } -> "Nama hanya boleh huruf dan spasi"
             else -> null
         }
         val emailError = when {
