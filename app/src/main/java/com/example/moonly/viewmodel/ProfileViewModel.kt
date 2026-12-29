@@ -187,6 +187,7 @@ class ProfileViewModel(
             p.newPassword.length < 8 -> "Password baru minimal 8 karakter"
             p.newPassword.none { it.isLetter() } || p.newPassword.none { it.isDigit() } ->
                 "Password baru harus berisi huruf dan angka"
+            p.newPassword == p.oldPassword -> "Password baru tidak boleh sama dengan password lama"
             else -> null
         }
         if (oldError != null || newError != null) {
