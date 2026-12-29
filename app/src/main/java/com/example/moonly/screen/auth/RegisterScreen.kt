@@ -114,9 +114,9 @@ fun RegisterScreen(
 
             MoonlyTextField(
                 value = name,
-                // Angka langsung dibuang, termasuk saat ditempel (paste)
+                // Selain huruf dan spasi langsung dibuang, termasuk saat ditempel (paste)
                 onValueChange = { input ->
-                    name = input.filterNot { it.isDigit() }
+                    name = input.filter { it.isLetter() || it == ' ' }
                     viewModel.clearErrors()
                 },
                 label = "Nama",
