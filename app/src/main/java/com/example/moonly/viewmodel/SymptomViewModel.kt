@@ -81,9 +81,9 @@ class SymptomViewModel(private val repository: SymptomRepository) : ViewModel() 
         _dialog.value = SymptomDialogState(id = symptom.id, name = symptom.name)
     }
 
-    // Angka langsung dibuang, termasuk saat ditempel (paste)
+    // Selain huruf dan spasi langsung dibuang, termasuk saat ditempel (paste)
     fun onNameChange(name: String) =
-        _dialog.update { it?.copy(name = name.filterNot { c -> c.isDigit() }, error = null) }
+        _dialog.update { it?.copy(name = name.filter { c -> c.isLetter() || c == ' ' }, error = null) }
 
     fun dismissDialog() {
         _dialog.value = null
@@ -95,7 +95,7 @@ class SymptomViewModel(private val repository: SymptomRepository) : ViewModel() 
         val name = d.name.trim()
         val error = when {
             name.isEmpty() -> "Nama gejala wajib diisi"
-            name.any { it.isDigit() } -> "Nama gejala tidak boleh mengandung angka"
+            name.any { !it.isLetter() && it != ' ' } -> "Nama gejala hanya boleh huruf dan spasi"
             name.length > 100 -> "Nama gejala maksimal 100 karakter"
             _uiState.value.symptoms.any { it.id != d.id && it.name.equals(name, ignoreCase = true) } ->
                 "Nama gejala sudah dipakai"
