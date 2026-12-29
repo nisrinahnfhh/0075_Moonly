@@ -104,6 +104,7 @@ class ProfileViewModel(
 
         val nameError = when {
             s.name.isBlank() -> "Nama wajib diisi"
+            s.name.trim().length > 100 -> "Nama maksimal 100 huruf"
             s.name.any { !it.isLetter() && it != ' ' } -> "Nama hanya boleh huruf dan spasi"
             else -> null
         }
