@@ -109,7 +109,8 @@ class ProfileViewModel(
         }
         val emailError = when {
             s.email.isBlank() -> "Email wajib diisi"
-            !Patterns.EMAIL_ADDRESS.matcher(s.email.trim()).matches() -> "Format email tidak valid"
+            !Patterns.EMAIL_ADDRESS.matcher(s.email.trim()).matches() ||
+                    !s.email.trim().substringAfterLast('.').all { it.isLetter() } -> "Format email tidak valid"
             else -> null
         }
         val birthDateError = when {
