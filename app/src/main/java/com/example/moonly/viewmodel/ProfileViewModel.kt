@@ -184,6 +184,8 @@ class ProfileViewModel(
         val newError = when {
             p.newPassword.isEmpty() -> "Password baru wajib diisi"
             p.newPassword.length < 8 -> "Password baru minimal 8 karakter"
+            p.newPassword.none { it.isLetter() } || p.newPassword.none { it.isDigit() } ->
+                "Password baru harus berisi huruf dan angka"
             else -> null
         }
         if (oldError != null || newError != null) {
