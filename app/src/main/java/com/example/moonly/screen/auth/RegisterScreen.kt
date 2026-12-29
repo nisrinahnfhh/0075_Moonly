@@ -143,7 +143,7 @@ fun RegisterScreen(
             PasswordField(
                 value = password,
                 onValueChange = { password = it; viewModel.clearErrors() },
-                label = "Kata sandi (minimal 8 karakter)",
+                label = "Kata sandi (min. 8, huruf dan angka)",
                 error = state.passwordError,
                 enabled = !state.isLoading
             )
