@@ -90,6 +90,8 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         val passwordError = when {
             password.isEmpty() -> "Password wajib diisi"
             password.length < 8 -> "Password minimal 8 karakter"
+            password.none { it.isLetter() } || password.none { it.isDigit() } ->
+                "Password harus berisi huruf dan angka"
             else -> null
         }
 
