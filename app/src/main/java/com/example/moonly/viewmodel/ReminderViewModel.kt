@@ -7,13 +7,18 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.moonly.AppContainer
 import com.example.moonly.model.Reminder
 import com.example.moonly.model.ReminderRequest
+import com.example.moonly.repository.CycleRepository
+import com.example.moonly.repository.ProfileRepository
 import com.example.moonly.repository.ReminderRepository
 import com.example.moonly.util.ApiResult
+import com.example.moonly.util.PredictionCalculator
+import com.example.moonly.util.addDays
 import com.example.moonly.util.isValidDate
 import com.example.moonly.util.isValidTime
 import com.example.moonly.util.isoToLocalDate
 import com.example.moonly.util.isoToLocalTime
 import com.example.moonly.util.toIsoWithOffset
+import com.example.moonly.util.todayString
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -43,7 +48,11 @@ data class ReminderEditState(
     val isSaving: Boolean = false
 )
 
-class ReminderViewModel(private val repository: ReminderRepository) : ViewModel() {
+class ReminderViewModel(
+    private val repository: ReminderRepository,
+    private val cycleRepository: CycleRepository,
+    private val profileRepository: ProfileRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReminderListState())
     val uiState: StateFlow<ReminderListState> = _uiState.asStateFlow()
@@ -64,6 +73,52 @@ class ReminderViewModel(private val repository: ReminderRepository) : ViewModel(
                 is ApiResult.Error ->
                     _uiState.update { it.copy(isLoading = false, error = result.message) }
             }
+        }
+    }
+
+    // Tanggal pengingat haid dan masa subur diatur sehari sebelum prediksi.
+    // Jam dan status aktif tidak diubah.
+    fun syncWithPrediction() {
+        viewModelScope.launch {
+            val cycles = cycleRepository.getCycles()
+            if (cycles is ApiResult.Error) {
+                _events.emit(cycles.message)
+                return@launch
+            }
+            val profileAvg = (profileRepository.getProfile() as? ApiResult.Success)
+                ?.data?.avgCycleLength
+            val prediction = (cycles as? ApiResult.Success)
+                ?.let { PredictionCalculator.calculate(it.data, profileAvg) }
+            if (prediction == null) {
+                _events.emit("Catat siklus dulu agar bisa dihitung")
+                return@launch
+            }
+
+            // Kalau tanggalnya sudah lewat, pakai siklus berikutnya
+            fun upcoming(target: String): String {
+                var date = addDays(target, -1)
+                while (date < todayString()) date = addDays(date, prediction.avgCycleLength)
+                return date
+            }
+
+            var failed: String? = null
+            for (reminder in _uiState.value.reminders) {
+                val date = when (reminder.type) {
+                    "haid" -> upcoming(prediction.nextPeriod)
+                    "masa_subur" -> upcoming(prediction.fertileStart)
+                    else -> continue
+                }
+                val request = ReminderRequest(
+                    title = reminder.title,
+                    type = reminder.type,
+                    remindAt = toIsoWithOffset(date, isoToLocalTime(reminder.remindAt)),
+                    isActive = reminder.isActive
+                )
+                val result = repository.update(reminder.id, request)
+                if (result is ApiResult.Error) failed = result.message
+            }
+            _events.emit(failed ?: "Pengingat sudah disamakan dengan prediksi")
+            load()
         }
     }
 
@@ -88,7 +143,7 @@ class ReminderViewModel(private val repository: ReminderRepository) : ViewModel(
     fun onTimeChange(v: String) = _edit.update { it?.copy(time = v, timeError = null) }
     fun onActiveChange(v: Boolean) = _edit.update { it?.copy(isActive = v) }
 
-    // REQ-REM-05 dan REQ-REM-06 (ubah pengingat dengan validasi)
+    // REQ-REM-03 dan REQ-REM-04 (ubah pengingat dengan validasi)
     fun save() {
         val e = _edit.value ?: return
         val title = e.title.trim()
@@ -162,7 +217,13 @@ class ReminderViewModel(private val repository: ReminderRepository) : ViewModel(
 
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
-            initializer { ReminderViewModel(ReminderRepository(container.api)) }
+            initializer {
+                ReminderViewModel(
+                    ReminderRepository(container.api),
+                    CycleRepository(container.api),
+                    ProfileRepository(container.api)
+                )
+            }
         }
     }
 }
