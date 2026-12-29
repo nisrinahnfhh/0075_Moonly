@@ -90,7 +90,7 @@ class ProfileViewModel(
     }
 
     fun onNameChange(v: String) =
-        _uiState.update { it.copy(name = v.filterNot { c -> c.isDigit() }, nameError = null) }
+        _uiState.update { it.copy(name = v.filter { c -> c.isLetter() || c == ' ' }, nameError = null) }
     fun onEmailChange(v: String) = _uiState.update { it.copy(email = v, emailError = null) }
     fun onBirthDateChange(v: String) = _uiState.update { it.copy(birthDate = v, birthDateError = null) }
     fun onAvgCycleChange(v: String) =
@@ -102,7 +102,11 @@ class ProfileViewModel(
     fun save(onSaved: () -> Unit = {}) {
         val s = _uiState.value
 
-        val nameError = if (s.name.isBlank()) "Nama wajib diisi" else null
+        val nameError = when {
+            s.name.isBlank() -> "Nama wajib diisi"
+            s.name.any { !it.isLetter() && it != ' ' } -> "Nama hanya boleh huruf dan spasi"
+            else -> null
+        }
         val emailError = when {
             s.email.isBlank() -> "Email wajib diisi"
             !Patterns.EMAIL_ADDRESS.matcher(s.email.trim()).matches() -> "Format email tidak valid"
