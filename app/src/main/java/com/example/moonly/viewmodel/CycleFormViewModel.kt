@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 data class CycleFormState(
     val isLoading: Boolean = false,
@@ -78,7 +81,8 @@ class CycleFormViewModel(private val repository: CycleRepository) : ViewModel() 
             it.copy(
                 startDate = value,
                 startError = if (invalid) "Tanggal mulai tidak boleh setelah tanggal selesai" else null,
-                endError = null,
+                endError = if (!invalid && it.endDate.isNotBlank() && durationDays(value, it.endDate) > MAX_DAYS)
+                    "Durasi haid maksimal $MAX_DAYS hari" else null,
                 formError = null
             )
         }
@@ -89,10 +93,24 @@ class CycleFormViewModel(private val repository: CycleRepository) : ViewModel() 
             it.copy(
                 endDate = value,
                 startError = null,
-                endError = if (invalid) "Tanggal selesai tidak boleh sebelum tanggal mulai" else null,
+                endError = when {
+                    invalid -> "Tanggal selesai tidak boleh sebelum tanggal mulai"
+                    it.startDate.isNotBlank() && durationDays(it.startDate, value) > MAX_DAYS ->
+                        "Durasi haid maksimal $MAX_DAYS hari"
+                    else -> null
+                },
                 formError = null
             )
         }
+
+    // Jumlah hari dari mulai sampai selesai, kedua tanggal ikut dihitung
+    private fun durationDays(start: String, end: String): Long {
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        format.timeZone = TimeZone.getTimeZone("UTC")
+        val from = format.parse(start)?.time ?: return 0
+        val to = format.parse(end)?.time ?: return 0
+        return (to - from) / 86_400_000L + 1
+    }
 
     fun onFlowChange(value: String) =
         _uiState.update { it.copy(flow = value) }
@@ -113,6 +131,9 @@ class CycleFormViewModel(private val repository: CycleRepository) : ViewModel() 
         }
         if (startError == null && endError == null && s.endDate < s.startDate) {
             endError = "Tanggal selesai tidak boleh sebelum tanggal mulai"
+        }
+        if (startError == null && endError == null && durationDays(s.startDate, s.endDate) > MAX_DAYS) {
+            endError = "Durasi haid maksimal $MAX_DAYS hari"
         }
         if (startError != null || endError != null) {
             _uiState.update { it.copy(startError = startError, endError = endError) }
@@ -158,6 +179,8 @@ class CycleFormViewModel(private val repository: CycleRepository) : ViewModel() 
     }
 
     companion object {
+        private const val MAX_DAYS = 15
+
         fun factory(container: AppContainer) = viewModelFactory {
             initializer { CycleFormViewModel(CycleRepository(container.api)) }
         }
