@@ -79,7 +79,8 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         }
         val emailError = when {
             email.isBlank() -> "Email wajib diisi"
-            !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Format email tidak valid"
+            !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() ||
+                    !email.trim().substringAfterLast('.').all { it.isLetter() } -> "Format email tidak valid"
             else -> null
         }
         val birthDateError = when {
