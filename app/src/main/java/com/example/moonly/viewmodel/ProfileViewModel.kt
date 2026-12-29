@@ -122,12 +122,12 @@ class ProfileViewModel(
         val period = s.avgPeriod.toIntOrNull()
         val avgCycleError = when {
             s.avgCycle.isBlank() -> "Wajib diisi"
-            cycle == null || cycle <= 0 -> "Harus berupa angka positif"
+            cycle == null || cycle !in 15..90 -> "Panjang siklus harus 15-90 hari"
             else -> null
         }
         val avgPeriodError = when {
             s.avgPeriod.isBlank() -> "Wajib diisi"
-            period == null || period <= 0 -> "Harus berupa angka positif"
+            period == null || period !in 1..15 -> "Durasi haid harus 1-15 hari"
             else -> null
         }
 
