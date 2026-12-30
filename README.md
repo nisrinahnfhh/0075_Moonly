@@ -26,3 +26,16 @@
 - CRUDS Log Harian (`HASH`): Tambah, lihat, ubah, hapus, dan filter log berdasarkan tanggal atau gejala, dengan relasi gejala melalui tabel log_symptom.
 - Pengingat & Profil (`HASH`, `HASH`): Lihat dan ubah pengingat, serta lihat profil, ubah profil, dan ganti password.
 - Server Utama (`HASH`): Pemasangan seluruh route, otorisasi per akun, dan penanganan error.
+
+**Minggu 5 (14 December 2026 - 30 December 2026)**
+
+- Inisialisasi Aplikasi Android (`HASH`, `HASH`, `HASH`): Pembuatan project Kotlin Jetpack Compose, penambahan dependency (Navigation Compose, Retrofit, DataStore), izin internet, tema warna Moonly, dan struktur package MVVM (model, service, local, repository, viewmodel, screen).
+- Koneksi ke Backend (`HASH`, `HASH`, `HASH`): Model data JSON, daftar endpoint Retrofit, penyimpanan token dengan DataStore, interceptor header Authorization, dan penyegaran access token otomatis menggunakan refresh token.
+- Autentikasi Aplikasi (`HASH`, `HASH`): Layar Login dan Register dengan validasi input, pemilih tanggal lahir, serta logout.
+- Beranda dan Siklus (`HASH`, `HASH`, `HASH`): Beranda dengan hari siklus, fase, prediksi haid berikutnya, ovulasi, dan masa subur, serta CRUDS siklus (tambah, lihat, ubah, hapus dengan konfirmasi, dan cari berdasarkan bulan dan tahun).
+- Log Harian dan Gejala Kustom (`HASH`, `HASH`, `HASH`): CRUDS log harian (mood, tingkat nyeri, kram, gejala, catatan) dan CRUDS gejala kustom, lengkap dengan pencarian dan validasi.
+- Pengingat dan Profil (`HASH`, `HASH`): Lihat dan ubah pengingat, serta profil pengguna dan ganti password.
+- Kalender dan Statistik (`HASH`, `HASH`): Kalender bulanan berwarna (haid, masa subur, ovulasi) dan grafik batang panjang siklus.
+- Ekspor CSV (`HASH`): Ekspor data siklus dan log harian ke file CSV di penyimpanan lokal, daftar berkas, pencarian nama berkas, dan pembaca isi berkas.
+- Data Contoh dan Dokumentasi API (`HASH`, `HASH`): Seed 3 data untuk tiap tabel dan dokumentasi Swagger dengan contoh isian.
+- Finishing (`HASH`, `HASH`): Logo dan ikon aplikasi, perbaikan tampilan dan bug, serta pengujian seluruh fitur.
