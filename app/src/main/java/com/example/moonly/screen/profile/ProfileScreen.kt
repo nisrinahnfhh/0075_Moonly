@@ -112,9 +112,9 @@ fun ProfileScreen(
                 )
                 DateField(
                     value = state.birthDate,
-                    onDateSelected = viewModel::onBirthDateChange,
                     label = "Tanggal lahir",
-                    error = state.birthDateError
+                    error = state.birthDateError,
+                    enabled = false
                 )
                 MoonlyTextField(
                     value = state.avgCycle,
