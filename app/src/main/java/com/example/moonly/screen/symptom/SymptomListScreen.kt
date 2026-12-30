@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -134,6 +135,17 @@ fun SymptomListScreen(onBack: () -> Unit) {
                                 onDelete = { pendingDelete = symptom }
                             )
                         }
+                        // REQ-SYM-04: keadaan kosong untuk bagian kustom
+                        if (!state.isFiltered && state.symptoms.all { it.isDefault }) {
+                            item {
+                                Text(
+                                    text = "Belum ada gejala kustom. Ketuk tombol + untuk menambah.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -183,7 +195,9 @@ private fun SymptomItem(symptom: Symptom, onEdit: () -> Unit, onDelete: () -> Un
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            modifier = Modifier
+                .heightIn(min = 64.dp)
+                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -191,15 +205,25 @@ private fun SymptomItem(symptom: Symptom, onEdit: () -> Unit, onDelete: () -> Un
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Filled.Edit, contentDescription = "Ubah gejala")
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = "Hapus gejala",
-                    tint = MaterialTheme.colorScheme.error
+            // REQ-SYM-03 dan REQ-SYM-11: bawaan diberi penanda, tanpa ubah dan hapus
+            if (symptom.isDefault) {
+                Text(
+                    text = "Bawaan",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(end = 12.dp)
                 )
+            } else {
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Ubah gejala")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = "Hapus gejala",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }
