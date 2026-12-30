@@ -1,17 +1,19 @@
 package com.example.moonly.screen.symptom
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -29,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,7 +56,7 @@ import com.example.moonly.screen.components.LoadingBox
 import com.example.moonly.screen.components.MoonlyTextField
 import com.example.moonly.viewmodel.SymptomViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SymptomListScreen(onBack: () -> Unit) {
     val container = (LocalContext.current.applicationContext as MoonlyApp).container
@@ -124,25 +127,53 @@ fun SymptomListScreen(onBack: () -> Unit) {
                             "Ketuk tombol + untuk menambah gejala."
                         }
                     )
-                    else -> LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(state.symptoms, key = { it.id }) { symptom ->
-                            SymptomItem(
-                                symptom = symptom,
-                                onEdit = { viewModel.openEdit(symptom) },
-                                onDelete = { pendingDelete = symptom }
-                            )
-                        }
-                        // REQ-SYM-04: keadaan kosong untuk bagian kustom
-                        if (!state.isFiltered && state.symptoms.all { it.isDefault }) {
-                            item {
-                                Text(
-                                    text = "Belum ada gejala kustom. Ketuk tombol + untuk menambah.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(8.dp)
+                    else -> {
+                        // REQ-SYM-03: bawaan dan kustom dibedakan lewat dua kelompok
+                        val (umum, milikku) = state.symptoms.partition { it.isDefault }
+                        LazyColumn(
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (umum.isNotEmpty()) {
+                                item { SectionTitle("Gejala umum") }
+                                item {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        umum.forEach { symptom ->
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                            ) {
+                                                Text(
+                                                    text = symptom.name,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (milikku.isNotEmpty() || !state.isFiltered) {
+                                item { SectionTitle("Gejala saya") }
+                            }
+                            if (milikku.isEmpty() && !state.isFiltered) {
+                                item {
+                                    Text(
+                                        text = "Belum ada. Ketuk + untuk menambah gejalamu sendiri.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            items(milikku, key = { it.id }) { symptom ->
+                                SymptomItem(
+                                    symptom = symptom,
+                                    onEdit = { viewModel.openEdit(symptom) },
+                                    onDelete = { pendingDelete = symptom }
                                 )
                             }
                         }
@@ -188,16 +219,25 @@ fun SymptomListScreen(onBack: () -> Unit) {
 }
 
 @Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp)
+    )
+}
+
+@Composable
 private fun SymptomItem(symptom: Symptom, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier
-                .heightIn(min = 64.dp)
-                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -205,25 +245,15 @@ private fun SymptomItem(symptom: Symptom, onEdit: () -> Unit, onDelete: () -> Un
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
-            // REQ-SYM-03 dan REQ-SYM-11: bawaan diberi penanda, tanpa ubah dan hapus
-            if (symptom.isDefault) {
-                Text(
-                    text = "Bawaan",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(end = 12.dp)
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Filled.Edit, contentDescription = "Ubah gejala")
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "Hapus gejala",
+                    tint = MaterialTheme.colorScheme.error
                 )
-            } else {
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Ubah gejala")
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Hapus gejala",
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
             }
         }
     }
