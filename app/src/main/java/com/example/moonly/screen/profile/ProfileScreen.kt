@@ -45,8 +45,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.moonly.MoonlyApp
 import com.example.moonly.screen.components.ConfirmDialog
@@ -192,7 +196,7 @@ fun ProfileScreen(
                     if (!isEditing) {
 
                         // ==================================
-                        // HEADER PROFIL
+                        // HEADER PROFIL - FEMININE STYLE
                         // ==================================
 
                         Row(
@@ -223,12 +227,18 @@ fun ProfileScreen(
                             }
 
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
+
+                                // Sapaan dengan font elegan
                                 Text(
                                     text = "Halo, ${state.name}!",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MoonlyDark
+                                    fontFamily = FontFamily.Serif,
+                                    fontStyle = FontStyle.Italic,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 23.sp,
+                                    letterSpacing = 0.3.sp,
+                                    color = MoonlyMauve
                                 )
 
                                 Text(
@@ -364,7 +374,6 @@ fun ProfileScreen(
                             color = MoonlyMauve
                         )
 
-                        // Menu gejala
                         ProfileMenuItem(
                             title = "Kelola Gejala Kustom",
                             subtitle = "Atur gejala yang ingin dicatat",
@@ -372,7 +381,6 @@ fun ProfileScreen(
                             onClick = onOpenSymptoms
                         )
 
-                        // Menu ekspor
                         ProfileMenuItem(
                             title = "Ekspor Laporan",
                             subtitle = "Simpan data siklus dan log ke CSV",
@@ -450,7 +458,6 @@ fun ProfileScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
 
-                                // Nama
                                 MoonlyTextField(
                                     value = state.name,
                                     onValueChange = viewModel::onNameChange,
@@ -459,7 +466,6 @@ fun ProfileScreen(
                                     enabled = !state.isSaving
                                 )
 
-                                // Email
                                 MoonlyTextField(
                                     value = state.email,
                                     onValueChange = viewModel::onEmailChange,
@@ -469,7 +475,6 @@ fun ProfileScreen(
                                     enabled = !state.isSaving
                                 )
 
-                                // Tanggal lahir
                                 DateField(
                                     value = state.birthDate,
                                     label = "Tanggal lahir",
@@ -477,7 +482,6 @@ fun ProfileScreen(
                                     enabled = false
                                 )
 
-                                // Panjang siklus
                                 MoonlyTextField(
                                     value = state.avgCycle,
                                     onValueChange = viewModel::onAvgCycleChange,
@@ -487,7 +491,6 @@ fun ProfileScreen(
                                     enabled = !state.isSaving
                                 )
 
-                                // Durasi haid
                                 MoonlyTextField(
                                     value = state.avgPeriod,
                                     onValueChange = viewModel::onAvgPeriodChange,
@@ -692,7 +695,6 @@ private fun ProfileMenuItem(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            // Ikon menu
             Surface(
                 modifier = Modifier.size(42.dp),
                 shape = RoundedCornerShape(14.dp),
@@ -709,7 +711,6 @@ private fun ProfileMenuItem(
                 }
             }
 
-            // Judul dan deskripsi
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -728,7 +729,6 @@ private fun ProfileMenuItem(
                 )
             }
 
-            // Panah
             Text(
                 text = "›",
                 color = MoonlyMauve,
