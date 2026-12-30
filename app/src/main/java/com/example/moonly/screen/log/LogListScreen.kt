@@ -211,18 +211,6 @@ fun LogListScreen(
                         label = "Cari berdasarkan tanggal"
                     )
 
-                    // FILTER GEJALA
-                    DropdownField(
-                        label = "Cari berdasarkan gejala",
-                        value = selectedSymptomName,
-                        options = symptomOptions,
-                        onSelected = { index ->
-                            viewModel.setFilterSymptom(
-                                state.symptoms[index].id
-                            )
-                        }
-                    )
-
                     // TOMBOL CARI DAN RESET
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -262,6 +250,18 @@ fun LogListScreen(
                             Text("Reset")
                         }
                     }
+
+                    // FILTER GEJALA
+                    DropdownField(
+                        label = "Cari berdasarkan gejala",
+                        value = selectedSymptomName,
+                        options = symptomOptions,
+                        onSelected = { index ->
+                            viewModel.setFilterSymptom(
+                                state.symptoms[index].id
+                            )
+                        }
+                    )
 
                     state.filterError?.let {
                         Text(
