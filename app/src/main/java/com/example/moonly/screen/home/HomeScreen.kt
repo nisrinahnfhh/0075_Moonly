@@ -2,8 +2,8 @@ package com.example.moonly.screen.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,9 +21,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +43,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -97,14 +97,19 @@ fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Halo, ${state.name}",
-                    style = MaterialTheme.typography.titleLarge,
+                    text = "Halo, ${state.name.replaceFirstChar { it.uppercase() }}",
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 32.sp,
+                    lineHeight = 40.sp,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
                 WeekStrip()
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(28.dp))
 
                 val prediction = state.prediction
                 if (prediction == null) {
@@ -125,6 +130,7 @@ fun HomeScreen(
                 }
 
                 if (prediction != null) {
+                    val isLate = prediction.daysUntilNext < 0
                     Spacer(Modifier.height(32.dp))
                     Text(
                         text = "Ringkasan siklusmu",
@@ -132,21 +138,41 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(12.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SummaryCard("Rata-rata siklus", "${prediction.avgCycleLength} hari", Modifier.fillMaxWidth())
-                        SummaryCard(
-                            "Masa subur",
-                            "${formatDisplay(prediction.fertileStart)} - ${formatDisplay(prediction.fertileEnd)}",
-                            Modifier.fillMaxWidth()
-                        )
-                        SummaryCard("Perkiraan ovulasi", formatDisplay(prediction.ovulation), Modifier.fillMaxWidth())
-                        state.lastCycle?.let {
-                            SummaryCard(
-                                "Siklus terakhir",
-                                "${formatDisplay(it.startDate)} - ${formatDisplay(it.endDate)}",
-                                Modifier.fillMaxWidth()
-                            )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {
+                            SummaryRow("Rata-rata siklus", "${prediction.avgCycleLength} hari")
+                            state.lastCycle?.let {
+                                HorizontalDivider()
+                                SummaryRow(
+                                    "Siklus terakhir",
+                                    "${formatDisplay(it.startDate)} - ${formatDisplay(it.endDate)}"
+                                )
+                            }
+                            // Saat terlambat, tanggal subur sudah lewat sehingga disembunyikan
+                            if (!isLate) {
+                                HorizontalDivider()
+                                SummaryRow(
+                                    "Masa subur",
+                                    "${formatDisplay(prediction.fertileStart)} - ${formatDisplay(prediction.fertileEnd)}"
+                                )
+                                HorizontalDivider()
+                                SummaryRow("Perkiraan ovulasi", formatDisplay(prediction.ovulation))
+                            }
                         }
+                    }
+                    if (isLate) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "Jika haid Anda telah datang, silakan pilih Catat Siklus untuk memperbarui prediksi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
@@ -170,7 +196,7 @@ private fun Countdown(prediction: Prediction) {
     val ringColor = MaterialTheme.colorScheme.primary
     val surfaceColor = MaterialTheme.colorScheme.surface
 
-    Box(modifier = Modifier.size(210.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(220.dp), contentAlignment = Alignment.Center) {
         // Cincin menunjukkan sudah sejauh mana siklus berjalan
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
@@ -199,7 +225,11 @@ private fun Countdown(prediction: Prediction) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = if (days < 0) "Haid terlambat" else "Haid berikutnya",
-                style = MaterialTheme.typography.titleSmall
+                fontFamily = FontFamily.Serif,
+                fontStyle = FontStyle.Italic,
+                fontSize = 17.sp,
+                lineHeight = 24.sp,
+                color = ringColor
             )
             Text(
                 text = when {
@@ -207,16 +237,15 @@ private fun Countdown(prediction: Prediction) {
                     days == 0 -> "Hari ini"
                     else -> "${-days} hari"
                 },
-                style = MaterialTheme.typography.displayMedium,
-                fontSize = 34.sp,
-                lineHeight = 42.sp,
+                fontSize = 40.sp,
+                lineHeight = 50.sp,
                 fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
+                fontStyle = FontStyle.Italic,
                 color = ringColor
             )
             Text(
-                text = formatDisplay(prediction.nextPeriod),
-                style = MaterialTheme.typography.bodyMedium,
+                text = "Perkiraan ${formatDisplay(prediction.nextPeriod)}",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -224,7 +253,8 @@ private fun Countdown(prediction: Prediction) {
     Spacer(Modifier.height(16.dp))
     Surface(shape = CircleShape, color = ringColor.copy(alpha = 0.12f)) {
         Text(
-            text = "Hari ke-${prediction.cycleDay} · Fase ${prediction.phase}",
+            text = if (days < 0) "Hari ke-${prediction.cycleDay}, menunggu haid"
+            else "Hari ke-${prediction.cycleDay}, fase ${prediction.phase.lowercase()}",
             style = MaterialTheme.typography.labelLarge,
             color = ringColor,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -243,7 +273,8 @@ private fun ActionButton(
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         FilledIconButton(
             onClick = onClick,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(60.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = if (highlighted) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surface,
@@ -263,24 +294,20 @@ private fun ActionButton(
 }
 
 @Composable
-private fun SummaryCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+private fun SummaryRow(label: String, value: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }
