@@ -2,7 +2,9 @@
 package com.example.moonly.screen.profile
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -38,7 +42,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
@@ -204,7 +208,7 @@ fun ExportScreen(onBack: () -> Unit) {
         }
     }
 
-    // Dialog untuk membaca isi file CSV.
+    // Dialog preview isi file CSV.
     val viewerText = state.viewerText
 
     if (viewerText != null) {
@@ -214,21 +218,14 @@ fun ExportScreen(onBack: () -> Unit) {
                 viewModel.closeViewer()
             },
             title = {
-                Text(state.viewerName ?: "Isi berkas")
+                Text(
+                    text = state.viewerName ?: "Preview Laporan"
+                )
             },
             text = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-
-                    Text(
-                        text = viewerText,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
+                CsvPreviewContent(
+                    csvText = viewerText
+                )
             },
             confirmButton = {
                 TextButton(
@@ -278,10 +275,257 @@ private fun FileItem(
             )
 
             Text(
-                text = "Ketuk untuk membaca isi berkas",
+                text = "Ketuk untuk melihat preview CSV",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
             )
         }
     }
+}
+
+// =====================================================
+// PREVIEW CSV
+// =====================================================
+
+@Composable
+private fun CsvPreviewContent(
+    csvText: String
+) {
+
+    val rows = remember(csvText) {
+        parseCsvRows(csvText)
+    }
+
+    val cycleIndex = rows.indexOfFirst {
+        it.firstOrNull()?.trim() == "SIKLUS"
+    }
+
+    val logIndex = rows.indexOfFirst {
+        it.firstOrNull()?.trim() == "LOG HARIAN"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 420.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+
+        Text(
+            text = "Preview Data Laporan",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
+
+        if (cycleIndex != -1) {
+
+            val cycleRows = rows
+                .drop(cycleIndex + 1)
+                .take(
+                    if (logIndex > cycleIndex) {
+                        logIndex - cycleIndex - 1
+                    } else {
+                        rows.size - cycleIndex - 1
+                    }
+                )
+                .filter { row ->
+                    row.any { it.isNotBlank() }
+                }
+
+            CsvSection(
+                title = "Data Siklus",
+                rows = cycleRows
+            )
+        }
+
+        if (logIndex != -1) {
+
+            val logRows = rows
+                .drop(logIndex + 1)
+                .filter { row ->
+                    row.any { it.isNotBlank() }
+                }
+
+            CsvSection(
+                title = "Log Harian",
+                rows = logRows
+            )
+        }
+
+        if (cycleIndex == -1 && logIndex == -1) {
+
+            Text(
+                text = "Format CSV tidak dikenali atau belum memiliki data.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// =====================================================
+// BAGIAN TABEL
+// =====================================================
+
+@Composable
+private fun CsvSection(
+    title: String,
+    rows: List<List<String>>
+) {
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        if (rows.isEmpty()) {
+
+            Text(
+                text = "Belum ada data.",
+                style = MaterialTheme.typography.bodySmall
+            )
+
+        } else {
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+            ) {
+
+                rows.forEachIndexed { index, row ->
+
+                    Row {
+
+                        row.forEach { cell ->
+
+                            Box(
+                                modifier = Modifier
+                                    .width(145.dp)
+                                    .heightIn(min = 48.dp)
+                                    .border(
+                                        width = 0.5.dp,
+                                        color = MaterialTheme.colorScheme.outline
+                                    )
+                                    .background(
+                                        if (index == 0) {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surface
+                                        }
+                                    )
+                                    .padding(8.dp)
+                            ) {
+
+                                Text(
+                                    text = cell.ifBlank { "-" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = if (index == 0) {
+                                        FontWeight.Bold
+                                    } else {
+                                        FontWeight.Normal
+                                    },
+                                    color = if (index == 0) {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// =====================================================
+// CSV PARSER
+// Mendukung koma, tanda kutip, dan baris baru di dalam
+// isi kolom CSV.
+// =====================================================
+
+private fun parseCsvRows(
+    csvText: String
+): List<List<String>> {
+
+    val rows = mutableListOf<List<String>>()
+    val currentRow = mutableListOf<String>()
+    val currentField = StringBuilder()
+
+    val text = csvText.removePrefix("\uFEFF")
+
+    var insideQuotes = false
+    var index = 0
+
+    while (index < text.length) {
+
+        val char = text[index]
+
+        when {
+
+            char == '"' &&
+                    insideQuotes &&
+                    index + 1 < text.length &&
+                    text[index + 1] == '"' -> {
+
+                currentField.append('"')
+                index++
+            }
+
+            char == '"' -> {
+                insideQuotes = !insideQuotes
+            }
+
+            char == ',' && !insideQuotes -> {
+
+                currentRow.add(currentField.toString())
+                currentField.clear()
+            }
+
+            (char == '\n' || char == '\r') && !insideQuotes -> {
+
+                currentRow.add(currentField.toString())
+
+                rows.add(currentRow.toList())
+
+                currentRow.clear()
+                currentField.clear()
+
+                if (
+                    char == '\r' &&
+                    index + 1 < text.length &&
+                    text[index + 1] == '\n'
+                ) {
+                    index++
+                }
+            }
+
+            else -> {
+                currentField.append(char)
+            }
+        }
+
+        index++
+    }
+
+    // Menyimpan data terakhir jika belum diakhiri newline.
+    if (
+        currentField.isNotEmpty() ||
+        currentRow.isNotEmpty()
+    ) {
+
+        currentRow.add(currentField.toString())
+        rows.add(currentRow.toList())
+    }
+
+    return rows
 }
