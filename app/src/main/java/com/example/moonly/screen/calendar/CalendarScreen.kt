@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -14,11 +15,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,38 +116,37 @@ fun CalendarScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                MonthHeader(
-                    title = "${MONTH_NAMES[state.month - 1]} ${state.year}",
-                    onPrevious = { viewModel.previousMonth() },
-                    onNext = { viewModel.nextMonth() }
-                )
-                Spacer(Modifier.height(8.dp))
-                WeekHeader()
-                MonthGrid(state = state, onDateClick = onDateClick)
+                SoftCard {
+                    MonthHeader(
+                        title = "${MONTH_NAMES[state.month - 1]} ${state.year}",
+                        onPrevious = { viewModel.previousMonth() },
+                        onNext = { viewModel.nextMonth() }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    WeekHeader()
+                    Spacer(Modifier.height(4.dp))
+                    MonthGrid(state = state, onDateClick = onDateClick)
+                }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 Legend()
+                Spacer(Modifier.height(16.dp))
 
-                Spacer(Modifier.height(12.dp))
                 val prediction = state.prediction
                 if (prediction != null) {
                     val late = -prediction.daysUntilNext
-                    Text(
-                        text = if (late > 0) {
-                            "Haid terlambat $late hari (perkiraan ${formatDisplay(prediction.nextPeriod)})"
-                        } else {
-                            "Haid berikutnya: ${formatDisplay(prediction.nextPeriod)}"
-                        },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "Masa subur: ${formatDisplay(prediction.fertileStart)} - ${formatDisplay(prediction.fertileEnd)}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "Ovulasi: ${formatDisplay(prediction.ovulation)}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    SoftCard {
+                        InfoRow(
+                            if (late > 0) "Perkiraan haid" else "Haid berikutnya",
+                            formatDisplay(prediction.nextPeriod)
+                        )
+                        if (late > 0) InfoRow("Status", "Terlambat $late hari")
+                        InfoRow(
+                            "Masa subur",
+                            "${formatDisplay(prediction.fertileStart)} - ${formatDisplay(prediction.fertileEnd)}"
+                        )
+                        InfoRow("Ovulasi", formatDisplay(prediction.ovulation))
+                    }
                 } else {
                     Text(
                         text = "Catat siklus untuk melihat penanda masa subur dan ovulasi.",
@@ -169,19 +174,56 @@ fun CalendarScreen(
 }
 
 @Composable
+private fun SoftCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(12.dp), content = content)
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
 private fun MonthHeader(title: String, onPrevious: () -> Unit, onNext: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        TextButton(onClick = onPrevious) { Text("Sebelumnya") }
+        IconButton(onClick = onPrevious) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Bulan sebelumnya")
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary
         )
-        TextButton(onClick = onNext) { Text("Berikutnya") }
+        IconButton(onClick = onNext) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Bulan berikutnya")
+        }
     }
 }
 
@@ -290,50 +332,39 @@ private fun DayCell(
 
 @Composable
 private fun Legend() {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            LegendItem(MoonlyPeriod, "Haid")
-            LegendItem(MoonlyFertile.copy(alpha = 0.28f), "Masa subur")
-            LegendItem(MoonlyOvulation, "Ovulasi")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            LegendItem("Haid", Modifier.weight(1f)) {
+                Box(Modifier.size(14.dp).clip(CircleShape).background(MoonlyPeriod))
+            }
+            LegendItem("Masa subur", Modifier.weight(1f)) {
+                Box(Modifier.size(14.dp).clip(CircleShape).background(MoonlyFertile.copy(alpha = 0.28f)))
+            }
+            LegendItem("Ovulasi", Modifier.weight(1f)) {
+                Box(Modifier.size(14.dp).clip(CircleShape).background(MoonlyOvulation))
+            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(16.dp)
-                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-            )
-            Text(
-                text = "  Hari ini",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Box(
-                modifier = Modifier
-                    .padding(start = 20.dp)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-            )
-            Text(
-                text = "  Ada log",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            LegendItem("Hari ini", Modifier.weight(1f)) {
+                Box(Modifier.size(14.dp).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape))
+            }
+            LegendItem("Ada log", Modifier.weight(1f)) {
+                Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                }
+            }
+            Spacer(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun LegendItem(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(16.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
+private fun LegendItem(label: String, modifier: Modifier = Modifier, marker: @Composable () -> Unit) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        marker()
+        Spacer(Modifier.width(8.dp))
         Text(
-            text = "  $label",
+            text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
