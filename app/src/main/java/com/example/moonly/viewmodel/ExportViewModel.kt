@@ -1,3 +1,4 @@
+
 package com.example.moonly.viewmodel
 
 import android.content.Context
@@ -6,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.moonly.AppContainer
+import com.example.moonly.local.TokenStore
 import com.example.moonly.repository.CycleRepository
 import com.example.moonly.repository.LogRepository
 import com.example.moonly.util.ApiResult
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,7 +47,8 @@ data class ExportState(
 class ExportViewModel(
     private val appContext: Context,
     private val cycleRepository: CycleRepository,
-    private val logRepository: LogRepository
+    private val logRepository: LogRepository,
+    private val tokenStore: TokenStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExportState())
@@ -54,85 +58,193 @@ class ExportViewModel(
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     fun load() {
-        viewModelScope.launch { refreshFiles() }
+        viewModelScope.launch {
+            refreshFiles()
+        }
     }
 
     private suspend fun refreshFiles() {
+        val email = tokenStore.userEmail.first()
+
+        if (email.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(
+                    files = emptyList(),
+                    viewerName = null,
+                    viewerText = null
+                )
+            }
+            return
+        }
+
         val query = _uiState.value.query
-        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US)
+
+        val formatter = SimpleDateFormat(
+            "dd/MM/yyyy HH:mm",
+            Locale.US
+        )
+
         val list = withContext(Dispatchers.IO) {
-            CsvExporter.listFiles(appContext, query).map { f ->
+            CsvExporter.listFiles(appContext, email, query).map { f ->
                 ExportFile(
                     name = f.name,
                     path = f.absolutePath,
                     modifiedText = formatter.format(Date(f.lastModified())),
-                    sizeText = String.format(Locale.US, "%.1f KB", f.length() / 1024.0)
+                    sizeText = String.format(
+                        Locale.US,
+                        "%.1f KB",
+                        f.length() / 1024.0
+                    )
                 )
             }
         }
-        _uiState.update { it.copy(files = list, isFiltered = query.isNotBlank()) }
+
+        _uiState.update {
+            it.copy(
+                files = list,
+                isFiltered = query.isNotBlank()
+            )
+        }
     }
 
-    // REQ-PRF-10 dan REQ-PRF-11: cari berkas berdasarkan nama
-    fun onQueryChange(query: String) = _uiState.update { it.copy(query = query) }
+    fun onQueryChange(query: String) {
+        _uiState.update {
+            it.copy(query = query)
+        }
+    }
 
     fun search() = load()
 
     fun resetSearch() {
-        _uiState.update { it.copy(query = "") }
+        _uiState.update {
+            it.copy(query = "")
+        }
         load()
     }
 
-    // REQ-EXP-01 dan REQ-EXP-04
+    // Ekspor hanya untuk akun yang sedang login.
     fun export() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isExporting = true) }
-            val cycles = cycleRepository.getCycles()
-            val logs = logRepository.getLogs()
+            _uiState.update {
+                it.copy(isExporting = true)
+            }
 
-            if (cycles is ApiResult.Success && logs is ApiResult.Success) {
-                try {
-                    val file = withContext(Dispatchers.IO) {
-                        CsvExporter.export(appContext, cycles.data, logs.data)
+            try {
+                val email = tokenStore.userEmail.first()
+
+                if (email.isNullOrBlank()) {
+                    _uiState.update {
+                        it.copy(isExporting = false)
                     }
-                    _uiState.update { it.copy(isExporting = false) }
+                    _events.emit("Silakan login terlebih dahulu")
+                    return@launch
+                }
+
+                val cycles = cycleRepository.getCycles()
+                val logs = logRepository.getLogs()
+
+                if (cycles is ApiResult.Success && logs is ApiResult.Success) {
+                    val file = withContext(Dispatchers.IO) {
+                        CsvExporter.export(
+                            appContext,
+                            email,
+                            cycles.data,
+                            logs.data
+                        )
+                    }
+
+                    _uiState.update {
+                        it.copy(isExporting = false)
+                    }
+
                     _events.emit("Ekspor berhasil: ${file.name}")
                     refreshFiles()
-                } catch (e: Exception) {
-                    _uiState.update { it.copy(isExporting = false) }
-                    _events.emit("Ekspor gagal: ${e.message ?: "kesalahan penyimpanan"}")
+
+                } else {
+                    val message = (cycles as? ApiResult.Error)?.message
+                        ?: (logs as? ApiResult.Error)?.message
+                        ?: "Ekspor gagal"
+
+                    _uiState.update {
+                        it.copy(isExporting = false)
+                    }
+
+                    _events.emit("Ekspor gagal: $message")
                 }
-            } else {
-                val message = (cycles as? ApiResult.Error)?.message
-                    ?: (logs as? ApiResult.Error)?.message
-                    ?: "Ekspor gagal"
-                _uiState.update { it.copy(isExporting = false) }
-                _events.emit("Ekspor gagal: $message")
+
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(isExporting = false)
+                }
+
+                _events.emit(
+                    "Ekspor gagal: ${e.message ?: "kesalahan penyimpanan"}"
+                )
             }
         }
     }
 
-    // REQ-EXP-03: baca dan tampilkan isi berkas
+    // Membaca isi file CSV.
     fun openFile(file: ExportFile) {
         viewModelScope.launch {
             try {
-                val text = withContext(Dispatchers.IO) { CsvExporter.readText(File(file.path)) }
-                _uiState.update { it.copy(viewerName = file.name, viewerText = text) }
+                val email = tokenStore.userEmail.first()
+
+                if (email.isNullOrBlank()) {
+                    _events.emit("Silakan login terlebih dahulu")
+                    return@launch
+                }
+
+                val allowedFiles = withContext(Dispatchers.IO) {
+                    CsvExporter.listFiles(appContext, email)
+                }
+
+                val selectedFile = allowedFiles.firstOrNull {
+                    it.absolutePath == file.path
+                }
+
+                if (selectedFile == null) {
+                    _events.emit("Berkas tidak tersedia untuk akun ini")
+                    return@launch
+                }
+
+                val text = withContext(Dispatchers.IO) {
+                    CsvExporter.readText(selectedFile)
+                }
+
+                _uiState.update {
+                    it.copy(
+                        viewerName = selectedFile.name,
+                        viewerText = text
+                    )
+                }
+
             } catch (e: Exception) {
                 _events.emit("Berkas tidak dapat dibaca")
             }
         }
     }
 
-    fun closeViewer() = _uiState.update { it.copy(viewerName = null, viewerText = null) }
+    fun closeViewer() {
+        _uiState.update {
+            it.copy(
+                viewerName = null,
+                viewerText = null
+            )
+        }
+    }
 
     companion object {
-        fun factory(container: AppContainer, context: Context) = viewModelFactory {
+        fun factory(
+            container: AppContainer,
+            context: Context
+        ) = viewModelFactory {
             initializer {
                 ExportViewModel(
                     context.applicationContext,
                     CycleRepository(container.api),
-                    LogRepository(container.api)
+                    LogRepository(container.api),
+                    container.tokenStore
                 )
             }
         }
