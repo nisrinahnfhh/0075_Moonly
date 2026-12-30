@@ -33,7 +33,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.moonly.R
 import com.example.moonly.util.millisToDateString
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
 @Composable
 fun MoonlyTextField(
@@ -96,10 +99,13 @@ fun PasswordField(
 @Composable
 fun DateField(
     value: String,
-    onDateSelected: (String) -> Unit,
+    onDateSelected: (String) -> Unit = {},
     label: String,
     modifier: Modifier = Modifier,
-    error: String? = null
+    error: String? = null,
+    enabled: Boolean = true,
+    minDate: String? = null,
+    maxDate: String? = null
 ) {
     var showPicker by remember { mutableStateOf(false) }
 
@@ -108,6 +114,7 @@ fun DateField(
             value = value,
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
             label = { Text(label) },
             placeholder = { Text("YYYY-MM-DD") },
             singleLine = true,
@@ -115,22 +122,37 @@ fun DateField(
             supportingText = error?.let { { Text(it) } },
             modifier = Modifier.fillMaxWidth()
         )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { showPicker = true }
-        )
+        if (enabled) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { showPicker = true }
+            )
+        }
     }
 
     if (showPicker) {
+        val min = dateToUtcMillis(minDate)
+        val max = dateToUtcMillis(maxDate)
+        val firstYear = min?.let { utcYear(it) } ?: 1950
+        val lastYear = max?.let { utcYear(it) } ?: Calendar.getInstance().get(Calendar.YEAR)
+
+        fun isAllowed(millis: Long): Boolean =
+            (min == null || millis >= min) && millis <= (max ?: System.currentTimeMillis())
+
+        val selected = dateToUtcMillis(value)
+            ?.takeIf { isAllowed(it) && utcYear(it) in firstYear..lastYear }
+
         val state = rememberDatePickerState(
-            yearRange = IntRange(1950, Calendar.getInstance().get(Calendar.YEAR)),
+            initialSelectedDateMillis = selected,
+            initialDisplayedMonthMillis = selected ?: max ?: System.currentTimeMillis(),
+            yearRange = firstYear..lastYear,
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis <= System.currentTimeMillis()
+                    isAllowed(utcTimeMillis)
             }
         )
         DatePickerDialog(
@@ -149,6 +171,18 @@ fun DateField(
         }
     }
 }
+
+private fun dateToUtcMillis(date: String?): Long? {
+    if (date.isNullOrBlank()) return null
+    val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    format.timeZone = TimeZone.getTimeZone("UTC")
+    return runCatching { format.parse(date)?.time }.getOrNull()
+}
+
+private fun utcYear(millis: Long): Int =
+    Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        .apply { timeInMillis = millis }
+        .get(Calendar.YEAR)
 
 @Composable
 fun PrimaryButton(
