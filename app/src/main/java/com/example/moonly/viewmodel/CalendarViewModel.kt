@@ -7,11 +7,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.moonly.AppContainer
 import com.example.moonly.repository.CycleRepository
 import com.example.moonly.repository.ProfileRepository
+import com.example.moonly.service.ApiService
 import com.example.moonly.util.ApiResult
 import com.example.moonly.util.Prediction
 import com.example.moonly.util.PredictionCalculator
 import com.example.moonly.util.addDays
 import com.example.moonly.util.daysBetween
+import com.example.moonly.util.safeApiCall
 import com.example.moonly.util.todayString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,12 +27,14 @@ data class CalendarState(
     val year: Int = todayString().take(4).toInt(),
     val month: Int = todayString().substring(5, 7).toInt(),
     val periodDates: Set<String> = emptySet(),
+    val logDates: Set<String> = emptySet(),
     val prediction: Prediction? = null
 )
 
 class CalendarViewModel(
     private val cycleRepository: CycleRepository,
-    private val profileRepository: ProfileRepository
+    private val profileRepository: ProfileRepository,
+    private val api: ApiService
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalendarState())
@@ -45,6 +49,7 @@ class CalendarViewModel(
                     val cycles = result.data
                     val profileAvg = (profileRepository.getProfile() as? ApiResult.Success)
                         ?.data?.avgCycleLength
+                    val logs = (safeApiCall { api.getLogs() } as? ApiResult.Success)?.data
 
                     val dates = HashSet<String>()
                     cycles.forEach { c ->
@@ -56,6 +61,7 @@ class CalendarViewModel(
                         it.copy(
                             isLoading = false,
                             periodDates = dates,
+                            logDates = logs?.map { log -> log.logDate.take(10) }?.toSet() ?: emptySet(),
                             prediction = PredictionCalculator.calculate(cycles, profileAvg)
                         )
                     }
@@ -80,7 +86,8 @@ class CalendarViewModel(
             initializer {
                 CalendarViewModel(
                     CycleRepository(container.api),
-                    ProfileRepository(container.api)
+                    ProfileRepository(container.api),
+                    container.api
                 )
             }
         }

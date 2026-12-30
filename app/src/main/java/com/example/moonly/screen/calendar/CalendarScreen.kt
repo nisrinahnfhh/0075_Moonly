@@ -125,8 +125,13 @@ fun CalendarScreen(
                 Spacer(Modifier.height(12.dp))
                 val prediction = state.prediction
                 if (prediction != null) {
+                    val late = -prediction.daysUntilNext
                     Text(
-                        text = "Haid berikutnya: ${formatDisplay(prediction.nextPeriod)}",
+                        text = if (late > 0) {
+                            "Haid terlambat $late hari (perkiraan ${formatDisplay(prediction.nextPeriod)})"
+                        } else {
+                            "Haid berikutnya: ${formatDisplay(prediction.nextPeriod)}"
+                        },
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
@@ -216,6 +221,7 @@ private fun MonthGrid(state: CalendarState, onDateClick: (String) -> Unit) {
                             day = day,
                             kind = kindOf(date, state),
                             isToday = date == today,
+                            hasLog = date in state.logDates,
                             onClick = { onDateClick(date) },
                             modifier = Modifier.weight(1f)
                         )
@@ -231,6 +237,7 @@ private fun DayCell(
     day: Int,
     kind: DayKind,
     isToday: Boolean,
+    hasLog: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -264,6 +271,20 @@ private fun DayCell(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (kind != DayKind.NONE || isToday) FontWeight.Bold else FontWeight.Normal
         )
+        // Titik kecil: tanggal ini sudah punya log
+        if (hasLog) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 5.dp)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (kind == DayKind.PERIOD || kind == DayKind.OVULATION) Color.White
+                        else MaterialTheme.colorScheme.primary
+                    )
+            )
+        }
     }
 }
 
@@ -283,6 +304,18 @@ private fun Legend() {
             )
             Text(
                 text = "  Hari ini",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Box(
+                modifier = Modifier
+                    .padding(start = 20.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+            Text(
+                text = "  Ada log",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
