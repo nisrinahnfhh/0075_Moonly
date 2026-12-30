@@ -68,7 +68,7 @@ fun LogListScreen(
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(Unit) { viewModel.events.collect { snackbar.showSnackbar(it) } }
 
-    val symptomOptions = listOf("Semua gejala") + state.symptoms.map { it.name }
+    val symptomOptions = state.symptoms.map { it.name }
     val selectedSymptomName = state.filterSymptomId?.let { id ->
         state.symptoms.firstOrNull { it.id == id }?.name
     } ?: ""
@@ -107,9 +107,7 @@ fun LogListScreen(
                     value = selectedSymptomName,
                     options = symptomOptions,
                     onSelected = { index ->
-                        viewModel.setFilterSymptom(
-                            if (index == 0) null else state.symptoms[index - 1].id
-                        )
+                        viewModel.setFilterSymptom(state.symptoms[index].id)
                     }
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
