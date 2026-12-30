@@ -137,7 +137,10 @@ fun RegisterScreen(
                 value = birthDate,
                 onDateSelected = { birthDate = it; viewModel.clearErrors() },
                 label = "Tanggal lahir",
-                error = state.birthDateError
+                error = state.birthDateError,
+                enabled = !state.isLoading,
+                minDate = "1983-01-01",
+                maxDate = "2014-12-31"
             )
             Spacer(Modifier.height(8.dp))
             PasswordField(
