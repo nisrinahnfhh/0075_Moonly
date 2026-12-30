@@ -46,6 +46,7 @@ object PredictionCalculator {
 
         val phase = when {
             today >= last.startDate && today <= last.endDate -> "Menstruasi"
+            today > nextPeriod -> "Terlambat"
             today == ovulation -> "Ovulasi"
             today >= fertileStart && today <= fertileEnd -> "Masa subur"
             today < ovulation -> "Folikuler"
